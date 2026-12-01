@@ -1,12 +1,12 @@
 {
  "name": "mu3rib",
- "version": "1.2.0",
+ "version": "1.3.0",
  "description": "مُعرِب: إعراب الجمل العربية بلا إنترنت، مع بطاقات الخلاف النحوي. Arabic i'rab, rule-based, offline.",
  "license": "Apache-2.0",
  "author": "Gamal Ayman",
  "scripts": {
   "icons": "node scripts/make-icons.js",
-  "test": "node test/sync.js && node test/run.js test/heldout-c.js"
+  "test": "node test/sync.js && node test/run.js test/heldout-e.js"
  },
  "files": ["app", "pwa", "android", "src", "scripts", "test", "README.md", "LICENSE", "NOTICE"]
 }

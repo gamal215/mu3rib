@@ -2,7 +2,7 @@
 
 A rule-based i'rab (إعراب) tool for Arabic sentences. Type a sentence, get the role and the case of each word with the rule behind it. Also: practice questions, sentence transformations (for example khabar to shibh jumla), a library of disputed grammar questions (مسائل الخلاف) with the school views and the sources, a prepositions (حروف الجر) page, and a short encyclopedia of dialect forms and Quranic constructions. Everything runs on the device. No server, no network, no dependencies.
 
-**Version 1.3.** Package `com.gamal.mu3rib`, versionCode 5.
+**Version 1.4.** Package `com.gamal.mu3rib`, versionCode 6. The parser and the accuracy numbers are the same as 1.3.
 
 ## After cloning
 
@@ -17,7 +17,7 @@ It writes `android/res/mipmap-xxhdpi/ic.png`, `android/res/mipmap-xxxhdpi/ic.png
 ## Use it
 
 - **One file:** open `app/mu3rib.html` in any browser. It is self-contained.
-- **Android:** install `mu3rib-1.3.apk` from the Releases page. It asks for no permissions, and its web view has network loading switched off. It is signed with a self-made key (CN=Mu3rib), so Android will ask you to allow installs from the source.
+- **Android:** install `mu3rib-1.4.apk` from the Releases page. It asks for no permissions, and its web view has network loading switched off. It is signed with a self-made key (CN=Mu3rib), so Android will ask you to allow installs from the source.
 - **Install as a web app:** `pwa/` is the same app with a manifest and a service worker. It needs to be served over https or localhost to install. Nothing is hosted by this repo.
 
 ## The honest accuracy numbers
@@ -48,6 +48,10 @@ The first measurement of version 1.1.1 on set A was 54.7% strict (64 of 117) and
 - Sets A, B, C and D guided changes at some point, so only the two E rows are clean for 1.3.
 - Some gold keys in E are open to argument (for example the role names for «ما زال» and «لكنّ»). They were not changed after the run.
 - The disputed-question cards and the Quran material are not covered by any score here. They cite their sources in the app. Check a card against its source before you teach from it.
+
+## What changed in 1.4
+- Only one disagreement card changed: the one on what puts the present verb in the subjunctive after fa', waw, hatta and lam al-juhud. It now carries what the Basra school, the Kufa school and al-Jarmi say, read in al-Insaf fi Masa'il al-Khilaf (issues 75, 76, 82, 83). The accuracy numbers above did not change.
+- The other ten cards that were only partly documented (issues on inna mukhaffafa, ma al-hijaziyya, laysa, ghayr, kam, la hawla, the noun after a conditional particle, the active participle with a past meaning, kafa billah, al-hamdu lillah) and the ten hard words were **not** re-read in this version. They stay as they were in 1.3.
 
 ## What changed in 1.3
 

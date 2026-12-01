@@ -5,7 +5,8 @@
  "license": "Apache-2.0",
  "author": "Gamal Ayman",
  "scripts": {
+  "icons": "node scripts/make-icons.js",
   "test": "node test/sync.js && node test/run.js test/heldout-c.js"
  },
- "files": ["app", "pwa", "android", "src", "test", "README.md", "LICENSE", "NOTICE"]
+ "files": ["app", "pwa", "android", "src", "scripts", "test", "README.md", "LICENSE", "NOTICE"]
 }

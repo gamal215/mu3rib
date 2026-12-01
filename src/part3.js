@@ -33,12 +33,17 @@ function tokenize(s){
 }
 function W(raw,role,color,i3rab,why,conf){return {raw,role,color,i3rab,why,conf:conf||'hi'}}
 
+const REASON=new Set('رغبه رهبه خوف حب طمع اجلال احترام تقدير شوق خشيه حياء رحمه اكرام طلب ابتغاء مخافه رجاء تعظيم تاديب'.split(' '));
+const TAMYZ=new Set('نفس عرق دمع علم شيب ادب خلق ذكاء اخلاق دما دم زيتا زيت عسل'.split(' '));
 function analyze(sentence){
  const T=splitConj(tokenize(sentence)); if(!T.length)return null; prepass(T);
  const out=[],notes=[],wujuh=[];
  let i=0,mode=null; // mode: ism | fiil | inna | kana
  let needKhabr=false, khabrDone=false, fa3ilDone=false, mafDone=false, prevNounCase=null, prevNounRole=null;
  let tamyizFor=null, prevNum=false, isharaPending=false;
+ let passive=false, exceptPending=false, exceptNeg=false, relPending=false, lastVerb=null;
+ const NEGW=['ما','لا','لم','لن','ليس'];
+ const condIdx=T.findIndex(t=>['اذا','لما','لو','متي'].includes(t.n));
  const NUMW=new Set('ثلاثة ثلاث اربعة اربع خمسة خمس ستة ست سبعة سبع ثمانية ثماني ثمان تسعة تسع عشرة عشر احد احدى اثنا عشرون عشرين ثلاثون ثلاثين اربعون اربعين خمسون خمسين ستون ستين سبعون سبعين ثمانون ثمانين تسعون تسعين مئة مائة ماية الف الاف'.split(' '));
 
  function pushJarPhrase(jarTok){
@@ -95,6 +100,10 @@ function analyze(sentence){
    mode='fiil';
    out.push(W(first.raw,'اسم شرط','mub','اسم شرط جازم مبني على السكون في محل رفع مبتدأ','(مَن) تجزم فعلين: الأول فعل الشرط والثاني جوابه.'));
    i=1;
+ } else if(fn==='ما'&&T[1]&&(isVerbPast(T[1].n)||isVerbPres(T[1].n))){
+   mode='fiil';
+   out.push(W(first.raw,'ما النافية','harf','حرف نفي مبني على السكون لا محل له من الإعراب','دخلت على فعل فنفته ولا عمل لها.'));
+   i=1;
  } else if(fn==='ما'){
    mode='ma'; wujuh.push('khabr-ma');
    out.push(W(first.raw,'ما النافية','harf','حرف نفي مبني على السكون، تعمل عمل ليس عند الحجازيين بشروط','إذا عملت عمل ليس نصبت الخبر؛ وبنو تميم يهملونها فيبقى الخبر مرفوعًا، انظر بطاقة الخلاف بالأسفل.'));
@@ -136,6 +145,20 @@ function analyze(sentence){
 
  for(;i<T.length;i++){
    const tk=T[i], n=tk.n;
+   { const rv=tk.raw.replace(/\u0640/g,'');
+     if((isVerbPast(n)||isVerbPres(n))&&(/^[\u0621-\u064A]\u064F[\u0621-\u064A]\u0650/.test(rv)||/^[\u064A\u062A\u0646\u0623]\u064F[\u0621-\u064A]\u0652?[\u0621-\u064A]\u064E/.test(rv)))passive=true;
+     if(exceptPending&&nominal(n)&&!ZUROF[n]&&!JARR[n]){
+       exceptPending=false;
+       if(exceptNeg&&/[\u064F\u064C]$/.test(rv)&&!fa3ilDone){out.push(W(tk.raw,'فاعل','fail',rafa3(n),'الكلام منفي والفعل لم يأخذ فاعلًا قبل (إلا): فالاسم بعدها فاعل (استثناء مفرّغ).'));fa3ilDone=true;prevNounCase='raf';prevNounRole='fa3il';continue}
+       out.push(W(tk.raw,'مستثنى','maf',exceptNeg&&/[\u064F\u064C]$/.test(rv)?'بدل من المستثنى منه مرفوع (الكلام منفي)':nasb(n),'الاسم الواقع بعد (إلا) مستثنى: منصوب إن كان الكلام تامًّا موجبًا.',(isNoun(n)||isAdj(n))?'hi':'lo'));
+       prevNounCase='nasb';prevNounRole='maf3ul';continue;
+     }
+     if(relPending&&nominal(n)&&!ZUROF[n]&&!JARR[n]){
+       relPending=false;
+       if(/[\u064E\u064B]\u0627?$/.test(rv)){out.push(W(tk.raw,'مفعول به','maf',nasb(n),'وقع عليه فعل جملة الصلة.'));prevNounCase='nasb';prevNounRole='maf3ul';continue}
+       if(needKhabr&&!khabrDone){khabrDone=true;out.push(W(tk.raw,'خبر','khabr',rafa3(n),'خبر المبتدأ؛ وجملة الصلة قبله لا محل لها من الإعراب.'));prevNounCase='raf';prevNounRole='khabr';continue}
+     }
+   }
    {
      const rawc=tk.raw.replace(/\u0640/g,'');
      const tanF=/\u064B\u0627?$/.test(rawc), tanK=/\u064D$/.test(rawc);
@@ -293,7 +316,14 @@ function analyze(sentence){
      continue;
    }
    // أفعال
-   if(isVerbPast(n)&&!(i>0&&mode==='fiil'&&prevNounRole==='fa3il'&&fa3ilDone&&!mafDone&&/[\u064E\u064B]$/.test(tk.raw)&&(CUR.tan[n]=1))){
+   const newClause=condIdx>=0&&i>condIdx&&fa3ilDone&&isVerbPast(n)&&/\u064E$/.test(tk.raw.replace(/\u0640/g,''));
+   if(newClause){fa3ilDone=false;mafDone=false;passive=false;prevNounRole=null;prevNounCase=null;}
+   const afterMaw=i>0&&MAWSUL[T[i-1].n]&&(isVerbPast(n)||isVerbPres(n));
+   if(afterMaw&&!newClause&&mode==='ism'){
+     out.push(W(tk.raw,isVerbPast(n)?'فعل ماضٍ':'فعل مضارع','fiil',(isVerbPast(n)?'فعل ماضٍ مبني على الفتح':'فعل مضارع مرفوع وعلامة رفعه الضمة')+'، والجملة صلة الموصول لا محل لها من الإعراب','الفاعل ضمير مستتر يعود على الموصول.'));
+     relPending=true;continue;
+   }
+   if(isVerbPast(n)&&!(i>0&&mode==='fiil'&&prevNounRole==='fa3il'&&fa3ilDone&&!mafDone&&!newClause&&/[\u064E\u064B]$/.test(tk.raw)&&(CUR.tan[n]=1))){
      const built=/ت$/.test(n)?'فعل ماضٍ مبني على السكون لاتصاله بتاء الفاعل':'فعل ماضٍ مبني على الفتح الظاهر على آخره';
      out.push(W(tk.raw,'فعل ماضٍ','fiil',built,'الفعل الماضي مبنيٌّ دائمًا؛ بُني هنا على '+( /ت$/.test(n)?'السكون لاتصاله بتاء الفاعل':'الفتح لخلوه من سوابق النصب والجزم' )+'.'));
      if(['ism','inna','kana','ma','laa'].includes(mode)&&!khabrDone){mode='fiil';if(needKhabr){khabrDone=true;notes.push('الجملة الفعلية هنا في محل رفع خبر.');}}
@@ -324,6 +354,7 @@ function analyze(sentence){
    }
    // إلا
    if(n==='الا'){
+     exceptPending=true;exceptNeg=T.slice(0,i).some(t=>NEGW.includes(t.n));
      out.push(W(tk.raw,'أداة استثناء','harf','أداة استثناء مبنية على الفتح','تستثني ما بعدها مما قبلها؛ المستثنى بها منصوب وجوبًا إذا كان الكلام تامًّا موجبًا.'));
      prevNounCase='nasb';continue;
    }
@@ -357,7 +388,7 @@ function analyze(sentence){
    // فاعل
    if(mode==='fiil'&&!fa3ilDone&&nominal(n)){
      const sp=splitPronoun(n);
-     out.push(W(tk.raw,'فاعل','fail',rafa3(sp?sp.stem:n),'اسم مرفوع جاء بعد الفعل يدل على من قام به.',(isNoun(n)||isAdj(n))?'hi':'lo'));
+     out.push(W(tk.raw,passive?'نائب فاعل':'فاعل','fail',rafa3(sp?sp.stem:n),passive?'اسم مرفوع جاء بعد فعل مبني للمجهول، فحلّ محل الفاعل المحذوف.':'اسم مرفوع جاء بعد الفعل يدل على من قام به.',(isNoun(n)||isAdj(n))?'hi':'lo'));
      fa3ilDone=true;prevNounCase='raf';prevNounRole='fa3il';continue;
    }
    // نعت بعد فاعل/مفعول (صفة تابعة)
@@ -365,6 +396,18 @@ function analyze(sentence){
      const ic=prevNounCase==='raf'?rafa3(n):prevNounCase==='nasb'?nasb(n):jarr(n);
      out.push(W(tk.raw,'نعت','naat','نعت '+ic,'النعت تابع يتبع المنعوت في رفعه ونصبه وجره وتعريفه وتنكيره.'));
      continue;
+   }
+   // مفعول مطلق / لأجله / حال / تمييز بعد الفعل والفاعل
+   if(mode==='fiil'&&fa3ilDone&&!mafDone&&nominal(n)&&/\u064B\u0627?$/.test(tk.raw.replace(/\u0640/g,''))){
+     const sk=x=>stripAl(x).replace(/[اويى]/g,'');
+     let lv=null;for(let k=i-1;k>=0;k--){if(isVerbPast(T[k].n)||isVerbPres(T[k].n)){lv=T[k].n;break}}
+     const bn=stripAl(n).replace(/ا$/,''), sn=sk(bn);
+     const lvb=lv?lv.replace(/(تم|نا|وا|ت|ن)$/,''):'';const rt=lv?sk(lvb.replace(/^[يتنا]/,'')):'';
+     const nm4=(a,b2,c)=>{out.push(W(tk.raw,a,'maf',nasb(n),b2,c||'lo'));mafDone=true;prevNounCase='nasb';prevNounRole='maf3ul'};
+     if(lv&&sn.length>=3&&(sn===sk(lv)||sn===sk(lvb)||sn===rt||(rt.length>=3&&sn.startsWith(rt))||(sk(lv).length>=3&&sn.startsWith(sk(lv))))){nm4('مفعول مطلق','مصدر منصوب من لفظ الفعل يؤكد معناه أو يبيّن نوعه أو عدده.');continue}
+     if(REASON.has(bn)||REASON.has(bn+'ة')){nm4('مفعول لأجله','مصدر قلبي منصوب يبيّن سبب وقوع الفعل.');continue}
+     if(TAMYZ.has(bn)){nm4('تمييز','اسم نكرة جامد منصوب يزيل الإبهام عن نسبة في الجملة.');continue}
+     if(isAdj(n)||/^م[\u064F]/.test(tk.raw.replace(/\u0640/g,''))||/^.[\u064E]?ا.[\u0650].?$/.test(sn)||/^[^ا]ا[^ا][^ا]$/.test(bn)||/^[^ا][^ا]ي[^ا]$/.test(bn)){out.push(W(tk.raw,'حال','maf',nasb(n),'اسم مشتق منصوب يبيّن هيئة الفاعل أو المفعول وقت وقوع الفعل (قد يُقصد به مفعول به بحسب المعنى).','lo'));mafDone=true;prevNounCase='nasb';prevNounRole='maf3ul';continue}
    }
    // مفعول به
    if(mode==='fiil'&&fa3ilDone&&!mafDone&&nominal(n)){

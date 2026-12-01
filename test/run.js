@@ -4,10 +4,12 @@ const G=require(path.resolve(process.argv[2]));
 require(path.join(__dirname,'engine-loader.js'));
 const ALT={'جازم':['حرف جزم'],'ناصب':['حرف نصب'],'مجزوم':['فعل مضارع'],'منصوب':['فعل مضارع'],'كان':['فعل ناسخ'],'ليس':['فعل ناسخ'],'اسم ليس':['اسم كان'],'جر':['حرف جر'],'إشارة':['اسم إشارة']};
 const strip=x=>x.replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[أإآٱ]/g,'ا');
-function pick(r,s,i){ if(!r)return null; const t=strip(s.trim().split(/\s+/)[i]||'');
+function pick(r,s,i){ if(!r)return null; let t=strip(s.trim().split(/\s+/)[i]||'');
  let w=r.words.find(x=>strip(x.raw)===t); if(w)return w;
  w=r.words.find(x=>t.length>1&&/^[وفلبك]/.test(t)&&t.slice(1)===strip(x.raw)); if(w)return w;
- return r.words.find(x=>strip(x.raw).length>1&&t.startsWith(strip(x.raw))&&t.length-strip(x.raw).length<=3)||null; }
+ w=r.words.find(x=>strip(x.raw).length>1&&t.startsWith(strip(x.raw))&&t.length-strip(x.raw).length<=3); if(w)return w;
+ if(/^لل/.test(t)){const t2='ال'+t.slice(2);w=r.words.find(x=>strip(x.raw)===t2);if(w)return w}
+ return null; }
 let tot=0,strict=0,lenient=0,flagged=0,confWrong=0,sOk=0;const bad=[];
 for(const [s,g] of G){ let all=true; const r=analyze(s);
  for(const [i,key] of g){ tot++; const w=pick(r,s,i); const role=w?w.role:'(none)';

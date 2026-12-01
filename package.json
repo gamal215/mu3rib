@@ -1,6 +1,6 @@
 {
  "name": "mu3rib",
- "version": "1.3.0",
+ "version": "1.4.0",
  "description": "مُعرِب: إعراب الجمل العربية بلا إنترنت، مع بطاقات الخلاف النحوي. Arabic i'rab, rule-based, offline.",
  "license": "Apache-2.0",
  "author": "Gamal Ayman",

@@ -4,6 +4,16 @@ A rule-based i'rab (إعراب) tool for Arabic sentences. Type a sentence, get 
 
 **Version 1.2.** Package `com.gamal.mu3rib`, versionCode 4.
 
+## After cloning
+
+The four PNG icons are stored as text in `scripts/icons.json`. Run this once before building the APK or publishing the PWA:
+
+```
+node scripts/make-icons.js
+```
+
+It writes `android/res/mipmap-xxhdpi/ic.png`, `android/res/mipmap-xxxhdpi/ic.png`, `pwa/icon-192.png` and `pwa/icon-512.png`. The app itself (`app/mu3rib.html`) and the tests need nothing extra.
+
 ## Use it
 
 - **One file:** open `app/mu3rib.html` in any browser. It is self-contained.
@@ -53,6 +63,7 @@ The first measurement of version 1.1.1 on set A was 54.7% strict (64 of 117) and
 app/mu3rib.html     the whole app in one file (the file the APK and the release carry)
 pwa/                the same app with a manifest and a service worker
 android/            the Android wrapper: a web view with network loading off, no permissions
+scripts/            make-icons.js and icons.json (the icons, as base64)
 src/                the parser and the data, as plain scripts (part2c.js and part3.js are the 1.2 parser)
 test/               held-out sets and the runner; sync.js checks src/ matches what ships in app/
 ```
@@ -61,7 +72,7 @@ test/               held-out sets and the runner; sync.js checks src/ matches wh
 
 ## Build the APK
 
-The APK is `android/` plus `app/mu3rib.html` as `assets/index.html`. With the Android SDK build tools: `aapt2 link` with `--version-code 4 --version-name 1.2`, add `classes.dex`, `zipalign`, `apksigner`.
+Run `node scripts/make-icons.js` first. The APK is `android/` plus `app/mu3rib.html` as `assets/index.html`. With the Android SDK build tools: `aapt2 link` with `--version-code 4 --version-name 1.2`, add `classes.dex`, `zipalign`, `apksigner`.
 
 ## Licence
 

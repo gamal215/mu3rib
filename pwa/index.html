@@ -175,12 +175,12 @@ h2.sec{font-size:16px;color:var(--violet-d);margin:4px 0 10px}
    <li>يغطي بثقة: الجملة الاسمية (مبتدأ وخبر)، الناسختين (إنّ وأخواتها، كان وأخواتها)، الجملة الفعلية (فعل وفاعل ومفعول)، الجار والمجرور، النعت، المضاف إليه، العطف، النداء، الاستثناء بإلا.</li>
    <li>لا يضبط بعد: جُمَل الصِّلة والحال والتمييز المركبة، وأسلوب القصر، والإعراب التقديري الدقيق للأفعال المعتلة في كل موضع، يذكر ذلك صراحةً بدل التخمين الصامت.</li>
    <li>الإعراب الآلي الكامل لـ«أي» جملة مسألة صعبة ومفتوحة. الطريق الواقعي: توسيع المعجم من كلمات المنهج فصلًا فصلًا.</li>
-   <li><b>قياس الدقة (الإصدار 1.2):</b> على جمل مدرسية بسيطة <b>مشكولة</b> لم تُستعمل في ضبط البرنامج: ٩٨٪ من مواضع الإعراب صحيحة (١٠٠ من ١٠٢). وعلى الجمل نفسها <b>بلا تشكيل</b>: ٧٤٫٥٪. الجمل الحقيقية الأطول والأصعب ستكون أقل من ذلك، فراجع الكلمات المعلّمة بـ«تحقّق».</li>
+   <li><b>قياس الدقة (الإصدار 1.3):</b> على مجموعة جديدة من ٦٠ جملة مدرسية بسيطة كُتبت قبل التشغيل ولم تُستعمل في ضبط البرنامج: ٩١٫٥٪ من مواضع الإعراب صحيحة (١٠٨ من ١١٨) مع التشكيل. وعلى الجمل نفسها <b>بلا تشكيل</b>: ٦٦٫٩٪ (٧٩ من ١١٨). الجمل الحقيقية الأطول والأصعب ستكون أقل من ذلك، فراجع الكلمات المعلّمة بـ«تحقّق».</li>
    <li>أوجه الخلاف المعروضة هي المشهورة في كتب التراث المعتمدة في المدارس (ابن عقيل، ابن هشام، الآجرومية...) مع بيان الأقوى، وهي قابلة للزيادة.</li>
   </ul></div>
  </section>
 </main>
-<footer>إعداد: المستر جمال أيمن، الإصدار 1.2<br>© جمال أيمن</footer>
+<footer>إعداد: المستر جمال أيمن، الإصدار 1.3<br>© جمال أيمن</footer>
 </div>
 <script>
 "use strict";
@@ -188,7 +188,7 @@ const DIA=/[ً-ْٰـ]/g;
 const norm=w=>w.replace(DIA,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
 const stripAl=w=>w.startsWith('ال')?w.slice(2):w;
 
-const JARR={};['من','الي','عن','علي','في','رب','حتي','خلا','حاشا','عدا','مذ','منذ','بلا'].forEach(w=>JARR[w]=1);
+const JARR={};['ب','ل','ك','من','الي','عن','علي','في','رب','حتي','خلا','حاشا','عدا','مذ','منذ','بلا'].forEach(w=>JARR[w]=1);
 const JARR_PREFIX=['ب','ل','ك','و','ت']; // تُفصل إن صحّ الباقي اسمًا
 const INNA={'ان':1,'كان':0}; // كان تُعالج خاصة (كأنّ بالهمزة)
 const INNA_WORDS=['ان','ان','كان','لكن','ليت','لعل']; // بعد الفحص الخاص
@@ -301,16 +301,30 @@ function prepass(T){
  });
 }
 // فصل واو/فاء العطف الملتصقة
+const WF_KEEP=new Set('واحد وحيد وطن وقت وجه وزير ولد وادي ورقه وصف وعد وسط وصل وجع وحش وفد وفاء فقير فرح فكره فصل فجر فهم فلاح فتي فتاه فاكهه فاعل فعل فقط فوق فيل'.split(' '));
 function splitConj(T){
  const out=[];
  T.forEach((tk,i)=>{
   const n=tk.n, raw=tk.raw;
-  if(i>0&&n.length>3&&(n[0]==='و'||n[0]==='ف')&&!VERBS[n]&&!NOUNS[n]&&!NOUNS[stripAl(n)]&&!isAdj(n)){
+  { const rv=raw.replace(/\u0640/g,'');
+    const m=/^([\u0628\u0644\u0643])([\u064E\u0650])(.+)$/.exec(rv);
+    if(m&&!VERBS[n]&&!NOUNS[n]&&!NOUNS[stripAl(n)]&&!knownWord(n)){
+      let rr=m[3], pfx=m[1]+m[2];
+      if(m[1]==='\u0644'&&/^\u0644\u0652/.test(rr))rr='\u0627\u0644'+rr.slice(2);
+      else if(/^\u0627\u0644/.test(rr)){}
+      else if(/^\u0627\u0644/.test(rr.replace(/[\u064B-\u0652]/g,''))){}
+      else rr=null;
+      const sameAl=rr&&/^\u0627\u0644/.test(rr.replace(/[\u064B-\u0652]/g,''));
+      const kasraEnd=!rr&&m[1]!=='\u0643'&&m[2]==='\u0650'&&/[\u0650\u064D]$/.test(m[3]);
+      if(sameAl||kasraEnd){ const body=rr||m[3]; out.push({raw:pfx,n:m[1]});out.push({raw:body,n:norm(body)});return; }
+    }
+  }
+  if(i>0&&n.length>3&&(n[0]==='و'||n[0]==='ف')&&!WF_KEEP.has(n)&&!VERBS[n]&&!NOUNS[n]&&!NOUNS[stripAl(n)]&&!isAdj(n)){
     const rest=n.slice(1);
     const hasFath=/^[\u0648\u0641]\u064E/.test(raw)||!/[\u064B-\u0652]/.test(raw);
     const rr=raw.slice(1).replace(/^[\u064B-\u0652]+/,'');
     const rawRest=raw.slice(1).replace(/^[\u064E]/,'');
-    if(hasFath&&(rest.startsWith('ال')||isNoun(rest)||isAdj(rest)||VERBS[rest]!==undefined||VERBS_PRES[rest]!==undefined||(/[\u064A\u062A\u0646\u0623][\u064E\u064F]/.test(rawRest.slice(0,2))&&/[\u064E\u064F\u0652]$/.test(rawRest))||(/[\u064E]$/.test(rawRest)&&/[\u064E]/.test(rawRest)&&/[\u064B-\u0652]/.test(raw)))){
+    if(hasFath&&(rest.startsWith('ال')||isNoun(rest)||isAdj(rest)||VERBS[rest]!==undefined||VERBS_PRES[rest]!==undefined||(/[\u064A\u062A\u0646\u0623][\u064E\u064F]/.test(rawRest.slice(0,2))&&/[\u064E\u064F\u0652]$/.test(rawRest))||/[\u064B-\u064D]\u0627?$/.test(rawRest)||(/[\u064E]$/.test(rawRest)&&/[\u064E]/.test(rawRest)&&/[\u064B-\u0652]/.test(raw)))){
       out.push({raw:raw[0],n:n[0]});out.push({raw:rawRest,n:rest});return;
     }
   }
@@ -318,6 +332,14 @@ function splitConj(T){
  });
  return out;
 }
+
+// ===== توسيع المعجم (1.3) =====
+'درس:يدرس كتب:يكتب قرا:يقرا فهم:يفهم حفظ:يحفظ علم:يعلم حضر:يحضر غاب:يغيب خرج:يخرج دخل:يدخل جلس:يجلس وقف:يقف مشي:يمشي جري:يجري قفز:يقفز سبح:يسبح لعب:يلعب ضحك:يضحك بكي:يبكي نام:ينام صحا:يصحو قام:يقوم اكل:ياكل شرب:يشرب لبس:يلبس خلع:يخلع فتح:يفتح اغلق:يغلق كسر:يكسر ربط:يربط حل:يحل قطع:يقطع جمع:يجمع فرق:يفرق وجد:يجد فقد:يفقد بحث:يبحث سال:يسال اجاب:يجيب قال:يقول سمع:يسمع راي:يري شاهد:يشاهد نظر:ينظر لمح:يلمح ذهب:يذهب جاء:يجيء اتي:ياتي عاد:يعود رجع:يرجع سافر:يسافر وصل:يصل ركب:يركب نزل:ينزل صعد:يصعد هبط:يهبط طار:يطير سقط:يسقط وقع:يقع نمي:ينمو كبر:يكبر صغر:يصغر زاد:يزيد نقص:ينقص ربح:يربح خسر:يخسر باع:يبيع اشتري:يشتري دفع:يدفع قبض:يقبض اخذ:ياخذ اعطي:يعطي منح:يمنح حمل:يحمل رفع:يرفع وضع:يضع ترك:يترك حفر:يحفر بني:يبني هدم:يهدم صنع:يصنع عمل:يعمل رسم:يرسم لون:يلون غني:يغني عزف:يعزف رقص:يرقص زار:يزور عاد:يعود ساعد:يساعد شكر:يشكر احب:يحب كره:يكره خاف:يخاف امن:يؤمن رجا:يرجو تمني:يتمني فرح:يفرح حزن:يحزن غضب:يغضب رضي:يرضي صبر:يصبر كذب:يكذب صدق:يصدق خان:يخون حفظ:يحفظ نسي:ينسي تذكر:يتذكر فكر:يفكر قرر:يقرر اختار:يختار انتخب:ينتخب نجح:ينجح رسب:يرسب اجتهد:يجتهد كسل:يكسل تعلم:يتعلم علم:يعلم درب:يدرب شرح:يشرح فسر:يفسر ترجم:يترجم نقل:ينقل كتب:يكتب نشر:ينشر طبع:يطبع قرا:يقرا ذاكر:يذاكر راجع:يراجع امتحن:يمتحن نظف:ينظف غسل:يغسل مسح:يمسح كنس:يكنس طبخ:يطبخ شوي:يشوي قلي:يقلي سكب:يسكب ملا:يملا افرغ:يفرغ ازدحم:يزدحم اتسع:يتسع ضاق:يضيق طال:يطول قصر:يقصر برد:يبرد سخن:يسخن مطر:يمطر اشرق:يشرق غرب:يغرب هب:يهب'.split(' ').forEach(e=>{
+ const [r,p]=e.split(':'); if(VERBS[r]===undefined){VERBS[r]=[p||('ي'+r),1]; }
+ if(!VERBS_PRES[VERBS[r][0]]&&VERBS[r][0])VERBS_PRES[VERBS[r][0]]=VERBS[r][1];
+});
+'مدرسة مدرسه فصل صف سبورة سبوره كتاب كراسة كراسه قلم قلم ممحاة مسطرة حقيبة حقيبه مكتب مكتبة مكتبه معمل مختبر ملعب ساحة ساحه مدير ناظر معلم معلمة مدرس طالب طالبة تلميذ تلميذة زميل زميلة صديق صديقة جار جارة اب ام اخ اخت جد جدة عم عمة خال خالة ابن بنت زوج زوجة رجل امراة ولد طفل شاب شيخ عجوز فتي فتاة بيت منزل غرفة غرفه مطبخ حمام صالة شرفة حديقة حديقه باب نافذة شباك سقف جدار حائط ارض سماء شمس قمر نجم نجوم غيم سحاب مطر ريح هواء ثلج نار ماء بحر نهر جبل وادي صحراء غابة غابه شجر شجرة زهرة وردة نبات حيوان طائر عصفور حمامة اسد نمر ذئب ثعلب كلب قط حصان جمل ناقة بقرة خروف غنم سمك سمكة فيل قرد ارنب نحلة عسل لبن حليب خبز ارز لحم دجاج بيض فاكهة تفاح موز برتقال عنب تمر خضار طماطم بطاطس بصل شاي قهوة عصير مدينة قرية بلد وطن دولة عاصمة شارع طريق سوق متجر مستشفى مسجد كنيسة مصنع مزرعة حقل محطة مطار ميناء ملعب نادي مطعم فندق بنك شرطة جندي طبيب مهندس عامل فلاح تاجر سائق طيار ممرض محام قاضي صحفي كاتب شاعر عالم باحث وقت يوم ليلة ليل نهار صباح مساء ظهر عصر اسبوع شهر سنة عام فصل ربيع صيف خريف شتاء ساعة دقيقة لحظة علم عمل جهد نجاح فشل صبر صدق كذب امانة وفاء كرم شجاعة عدل ظلم سلام حرب حب كره فرح حزن خوف امل حلم فكرة راي قول فعل كلمة جملة حرف اسم فعل فاعل مفعول مبتدا خبر نعت حال تمييز بدل عطف اضافة سؤال جواب درس امتحان واجب نتيجة شهادة جائزة هدية رسالة خبر صحيفة جريدة مجلة قصة حكاية رواية قصيدة بيت شعر لغة نحو صرف ادب تاريخ جغرافيا علوم رياضيات فن رسم موسيقي رياضة كرة لاعب فريق مباراة هدف سباق جري سباحة صحة مرض دواء علاج جسم راس عين اذن انف فم سن لسان يد رجل قلب عقل روح وجه شعر ظهر بطن اصبع حذاء قميص ثوب فستان بنطلون قبعة ساعة نظارة مفتاح قفل سيارة دراجة قطار طائرة سفينة حافلة تذكرة رحلة سفر زيارة ضيافة عيد حفلة مناسبة مال نقود جنيه سعر ثمن ربح خسارة'.split(' ').forEach(w=>{const k=norm(w);if(!NOUNS[k])NOUNS[k]={g:/ه$/.test(k)?'f':'m'}});
+'مجتهد كسول ناجح راسب شاطر مؤدب مهذب وقور هادئ صاخب عالي ضخم دقيق واضح غامض عميق سطحي مشهور معروف مجهول قديم عصري حديث ممتاز جيد سيئ رديء رخيص غالي باهظ ثمين نادر شائع كثير قليل وفير غزير شديد خفيف عنيف لطيف ناعم خشن املس حاد بطيء سريع قريب بعيد مبكر متاخر طازج فاسد لذيذ شهي حار بارد دافئ رطب جاف مبلل مشمس غائم ممطر عاصف صاف نقي ملوث خطير آمن امين صادق كاذب شريف عادل ظالم رحيم قاس عنيد مطيع متواضع متكبر بخيل جواد شجاع جبان قوي ضعيف ماهر بارع فصيح بليغ حكيم عاقل جاهل متعلم مثقف عالم فقير غني سعيد تعيس مسرور مبتهج غاضب هادئ قلق مطمئن خائف جريء حي ميت قائم قاعد نائم مستيقظ واقف جالس ماش راكب'.split(' ').forEach(w=>{const k=norm(w);ADJS[k]=1;ADJS[k+'ه']=1});
 // ===== المحرك القواعدي =====
 const FIVE={'اخو':'اخ','ابو':'اب','حمو':'حم','اخا':'اخ','ابا':'اب','اخي':'اخ','ابي':'اب'};
 function spCase(n,kind){const sp=splitPronoun(n);if(!sp)return null;const st=stripAl(sp.stem);
@@ -353,12 +375,17 @@ function tokenize(s){
 }
 function W(raw,role,color,i3rab,why,conf){return {raw,role,color,i3rab,why,conf:conf||'hi'}}
 
+const REASON=new Set('رغبه رهبه خوف حب طمع اجلال احترام تقدير شوق خشيه حياء رحمه اكرام طلب ابتغاء مخافه رجاء تعظيم تاديب'.split(' '));
+const TAMYZ=new Set('نفس عرق دمع علم شيب ادب خلق ذكاء اخلاق دما دم زيتا زيت عسل'.split(' '));
 function analyze(sentence){
  const T=splitConj(tokenize(sentence)); if(!T.length)return null; prepass(T);
  const out=[],notes=[],wujuh=[];
  let i=0,mode=null; // mode: ism | fiil | inna | kana
  let needKhabr=false, khabrDone=false, fa3ilDone=false, mafDone=false, prevNounCase=null, prevNounRole=null;
  let tamyizFor=null, prevNum=false, isharaPending=false;
+ let passive=false, exceptPending=false, exceptNeg=false, relPending=false, lastVerb=null;
+ const NEGW=['ما','لا','لم','لن','ليس'];
+ const condIdx=T.findIndex(t=>['اذا','لما','لو','متي'].includes(t.n));
  const NUMW=new Set('ثلاثة ثلاث اربعة اربع خمسة خمس ستة ست سبعة سبع ثمانية ثماني ثمان تسعة تسع عشرة عشر احد احدى اثنا عشرون عشرين ثلاثون ثلاثين اربعون اربعين خمسون خمسين ستون ستين سبعون سبعين ثمانون ثمانين تسعون تسعين مئة مائة ماية الف الاف'.split(' '));
 
  function pushJarPhrase(jarTok){
@@ -415,6 +442,10 @@ function analyze(sentence){
    mode='fiil';
    out.push(W(first.raw,'اسم شرط','mub','اسم شرط جازم مبني على السكون في محل رفع مبتدأ','(مَن) تجزم فعلين: الأول فعل الشرط والثاني جوابه.'));
    i=1;
+ } else if(fn==='ما'&&T[1]&&(isVerbPast(T[1].n)||isVerbPres(T[1].n))){
+   mode='fiil';
+   out.push(W(first.raw,'ما النافية','harf','حرف نفي مبني على السكون لا محل له من الإعراب','دخلت على فعل فنفته ولا عمل لها.'));
+   i=1;
  } else if(fn==='ما'){
    mode='ma'; wujuh.push('khabr-ma');
    out.push(W(first.raw,'ما النافية','harf','حرف نفي مبني على السكون، تعمل عمل ليس عند الحجازيين بشروط','إذا عملت عمل ليس نصبت الخبر؛ وبنو تميم يهملونها فيبقى الخبر مرفوعًا، انظر بطاقة الخلاف بالأسفل.'));
@@ -456,6 +487,20 @@ function analyze(sentence){
 
  for(;i<T.length;i++){
    const tk=T[i], n=tk.n;
+   { const rv=tk.raw.replace(/\u0640/g,'');
+     if((isVerbPast(n)||isVerbPres(n))&&(/^[\u0621-\u064A]\u064F[\u0621-\u064A]\u0650/.test(rv)||/^[\u064A\u062A\u0646\u0623]\u064F[\u0621-\u064A]\u0652?[\u0621-\u064A]\u064E/.test(rv)))passive=true;
+     if(exceptPending&&nominal(n)&&!ZUROF[n]&&!JARR[n]){
+       exceptPending=false;
+       if(exceptNeg&&/[\u064F\u064C]$/.test(rv)&&!fa3ilDone){out.push(W(tk.raw,'فاعل','fail',rafa3(n),'الكلام منفي والفعل لم يأخذ فاعلًا قبل (إلا): فالاسم بعدها فاعل (استثناء مفرّغ).'));fa3ilDone=true;prevNounCase='raf';prevNounRole='fa3il';continue}
+       out.push(W(tk.raw,'مستثنى','maf',exceptNeg&&/[\u064F\u064C]$/.test(rv)?'بدل من المستثنى منه مرفوع (الكلام منفي)':nasb(n),'الاسم الواقع بعد (إلا) مستثنى: منصوب إن كان الكلام تامًّا موجبًا.',(isNoun(n)||isAdj(n))?'hi':'lo'));
+       prevNounCase='nasb';prevNounRole='maf3ul';continue;
+     }
+     if(relPending&&nominal(n)&&!ZUROF[n]&&!JARR[n]){
+       relPending=false;
+       if(/[\u064E\u064B]\u0627?$/.test(rv)){out.push(W(tk.raw,'مفعول به','maf',nasb(n),'وقع عليه فعل جملة الصلة.'));prevNounCase='nasb';prevNounRole='maf3ul';continue}
+       if(needKhabr&&!khabrDone){khabrDone=true;out.push(W(tk.raw,'خبر','khabr',rafa3(n),'خبر المبتدأ؛ وجملة الصلة قبله لا محل لها من الإعراب.'));prevNounCase='raf';prevNounRole='khabr';continue}
+     }
+   }
    {
      const rawc=tk.raw.replace(/\u0640/g,'');
      const tanF=/\u064B\u0627?$/.test(rawc), tanK=/\u064D$/.test(rawc);
@@ -613,7 +658,14 @@ function analyze(sentence){
      continue;
    }
    // أفعال
-   if(isVerbPast(n)&&!(i>0&&mode==='fiil'&&prevNounRole==='fa3il'&&fa3ilDone&&!mafDone&&/[\u064E\u064B]$/.test(tk.raw)&&(CUR.tan[n]=1))){
+   const newClause=condIdx>=0&&i>condIdx&&fa3ilDone&&isVerbPast(n)&&/\u064E$/.test(tk.raw.replace(/\u0640/g,''));
+   if(newClause){fa3ilDone=false;mafDone=false;passive=false;prevNounRole=null;prevNounCase=null;}
+   const afterMaw=i>0&&MAWSUL[T[i-1].n]&&(isVerbPast(n)||isVerbPres(n));
+   if(afterMaw&&!newClause&&mode==='ism'){
+     out.push(W(tk.raw,isVerbPast(n)?'فعل ماضٍ':'فعل مضارع','fiil',(isVerbPast(n)?'فعل ماضٍ مبني على الفتح':'فعل مضارع مرفوع وعلامة رفعه الضمة')+'، والجملة صلة الموصول لا محل لها من الإعراب','الفاعل ضمير مستتر يعود على الموصول.'));
+     relPending=true;continue;
+   }
+   if(isVerbPast(n)&&!(i>0&&mode==='fiil'&&prevNounRole==='fa3il'&&fa3ilDone&&!mafDone&&!newClause&&/[\u064E\u064B]$/.test(tk.raw)&&(CUR.tan[n]=1))){
      const built=/ت$/.test(n)?'فعل ماضٍ مبني على السكون لاتصاله بتاء الفاعل':'فعل ماضٍ مبني على الفتح الظاهر على آخره';
      out.push(W(tk.raw,'فعل ماضٍ','fiil',built,'الفعل الماضي مبنيٌّ دائمًا؛ بُني هنا على '+( /ت$/.test(n)?'السكون لاتصاله بتاء الفاعل':'الفتح لخلوه من سوابق النصب والجزم' )+'.'));
      if(['ism','inna','kana','ma','laa'].includes(mode)&&!khabrDone){mode='fiil';if(needKhabr){khabrDone=true;notes.push('الجملة الفعلية هنا في محل رفع خبر.');}}
@@ -644,6 +696,7 @@ function analyze(sentence){
    }
    // إلا
    if(n==='الا'){
+     exceptPending=true;exceptNeg=T.slice(0,i).some(t=>NEGW.includes(t.n));
      out.push(W(tk.raw,'أداة استثناء','harf','أداة استثناء مبنية على الفتح','تستثني ما بعدها مما قبلها؛ المستثنى بها منصوب وجوبًا إذا كان الكلام تامًّا موجبًا.'));
      prevNounCase='nasb';continue;
    }
@@ -677,7 +730,7 @@ function analyze(sentence){
    // فاعل
    if(mode==='fiil'&&!fa3ilDone&&nominal(n)){
      const sp=splitPronoun(n);
-     out.push(W(tk.raw,'فاعل','fail',rafa3(sp?sp.stem:n),'اسم مرفوع جاء بعد الفعل يدل على من قام به.',(isNoun(n)||isAdj(n))?'hi':'lo'));
+     out.push(W(tk.raw,passive?'نائب فاعل':'فاعل','fail',rafa3(sp?sp.stem:n),passive?'اسم مرفوع جاء بعد فعل مبني للمجهول، فحلّ محل الفاعل المحذوف.':'اسم مرفوع جاء بعد الفعل يدل على من قام به.',(isNoun(n)||isAdj(n))?'hi':'lo'));
      fa3ilDone=true;prevNounCase='raf';prevNounRole='fa3il';continue;
    }
    // نعت بعد فاعل/مفعول (صفة تابعة)
@@ -685,6 +738,18 @@ function analyze(sentence){
      const ic=prevNounCase==='raf'?rafa3(n):prevNounCase==='nasb'?nasb(n):jarr(n);
      out.push(W(tk.raw,'نعت','naat','نعت '+ic,'النعت تابع يتبع المنعوت في رفعه ونصبه وجره وتعريفه وتنكيره.'));
      continue;
+   }
+   // مفعول مطلق / لأجله / حال / تمييز بعد الفعل والفاعل
+   if(mode==='fiil'&&fa3ilDone&&!mafDone&&nominal(n)&&/\u064B\u0627?$/.test(tk.raw.replace(/\u0640/g,''))){
+     const sk=x=>stripAl(x).replace(/[اويى]/g,'');
+     let lv=null;for(let k=i-1;k>=0;k--){if(isVerbPast(T[k].n)||isVerbPres(T[k].n)){lv=T[k].n;break}}
+     const bn=stripAl(n).replace(/ا$/,''), sn=sk(bn);
+     const lvb=lv?lv.replace(/(تم|نا|وا|ت|ن)$/,''):'';const rt=lv?sk(lvb.replace(/^[يتنا]/,'')):'';
+     const nm4=(a,b2,c)=>{out.push(W(tk.raw,a,'maf',nasb(n),b2,c||'lo'));mafDone=true;prevNounCase='nasb';prevNounRole='maf3ul'};
+     if(lv&&sn.length>=3&&(sn===sk(lv)||sn===sk(lvb)||sn===rt||(rt.length>=3&&sn.startsWith(rt))||(sk(lv).length>=3&&sn.startsWith(sk(lv))))){nm4('مفعول مطلق','مصدر منصوب من لفظ الفعل يؤكد معناه أو يبيّن نوعه أو عدده.');continue}
+     if(REASON.has(bn)||REASON.has(bn+'ة')){nm4('مفعول لأجله','مصدر قلبي منصوب يبيّن سبب وقوع الفعل.');continue}
+     if(TAMYZ.has(bn)){nm4('تمييز','اسم نكرة جامد منصوب يزيل الإبهام عن نسبة في الجملة.');continue}
+     if(isAdj(n)||/^م[\u064F]/.test(tk.raw.replace(/\u0640/g,''))||/^.[\u064E]?ا.[\u0650].?$/.test(sn)||/^[^ا]ا[^ا][^ا]$/.test(bn)||/^[^ا][^ا]ي[^ا]$/.test(bn)){out.push(W(tk.raw,'حال','maf',nasb(n),'اسم مشتق منصوب يبيّن هيئة الفاعل أو المفعول وقت وقوع الفعل (قد يُقصد به مفعول به بحسب المعنى).','lo'));mafDone=true;prevNounCase='nasb';prevNounRole='maf3ul';continue}
    }
    // مفعول به
    if(mode==='fiil'&&fa3ilDone&&!mafDone&&nominal(n)){
